@@ -272,18 +272,18 @@ h1,h2,h3{
 }
 .ink-mask{
   display:block;
+  overflow:hidden;
+  padding:0.04em 0.08em 0.18em 0;
+  margin-bottom:-0.16em;
 }
 .ink-word{
   display:inline-block;
-  padding:0.04em 0.08em 0.16em 0;
-  margin-bottom:-0.14em;
 }
 
 @media (prefers-reduced-motion:no-preference){
   .ink-word{
     opacity:0;
-    transform:translateY(22%);
-    clip-path:inset(0 0 100% 0);
+    transform:translateY(36%);
     animation:inkRise 420ms var(--ease-out) forwards;
   }
   @supports (animation-delay: calc(sibling-index() * 0.1s)){
@@ -303,7 +303,6 @@ h1,h2,h3{
   to{
     opacity:1;
     transform:translateY(0);
-    clip-path:inset(0 0 0 0);
   }
 }
 
@@ -489,8 +488,8 @@ h1,h2,h3{
 @media (prefers-reduced-motion:no-preference){
   @supports ((animation-timeline: view()) and (animation-range: entry)){
     @keyframes sectionKineticIn{
-      from{opacity:0;transform:translateY(22px);clip-path:inset(0 0 24% 0)}
-      to{opacity:1;transform:translateY(0);clip-path:inset(0 0 0 0)}
+      from{opacity:0;transform:translateY(20px)}
+      to{opacity:1;transform:translateY(0)}
     }
     .kinetic-head{
       animation:sectionKineticIn 1ms var(--ease-out) both;
@@ -778,7 +777,7 @@ details p{margin:12px 0 0;color:var(--ash);font-size:.97rem;max-width:66ch}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .scroll-line span{animation:none}
-  .ink-word{opacity:1;transform:none;clip-path:none;animation:none}
+  .ink-word{opacity:1;transform:none;animation:none}
   .beat{opacity:1;transform:none;transition:none}
   .stage-bar i,.brand-logo,.cmd code,.mode-desc{transition:none}
 }
