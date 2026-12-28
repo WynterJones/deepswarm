@@ -59,6 +59,8 @@ func main() {
 	case "modes":
 		cmdModes()
 		return
+	case "set-key", "auth":
+		err = cmdSetKey(ctx, args)
 	case "skill":
 		err = cmdSkill(args)
 	case "doctor":
@@ -98,6 +100,7 @@ Commands:
   deepswarm eval --spec job.json [flags]      Benchmark pass rate, cost, cache hit %%, and p95 latency
   deepswarm ask --prompt "..." [flags]        Single cheap worker call (reads stdin if omitted)
   deepswarm credits [--key-env VAR]           Check live OpenRouter usage and remaining limit
+  deepswarm set-key [KEY]                     Save & verify OPENROUTER_API_KEY in ~/.config/deepswarm/env
   deepswarm models [--filter deepseek]        List OpenRouter models and $/1M pricing
   deepswarm skill [--install] [--force]       Print or install SKILL.md for Claude Code, Codex, and AGY
   deepswarm doctor [--key-env VAR]            Verify Go binary, Blood plan-check, and OpenRouter key
@@ -169,6 +172,48 @@ func readConfigKey(keyName string) string {
 		}
 	}
 	return ""
+}
+
+func cmdSetKey(ctx context.Context, args []string) error {
+	var rawKey string
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		rawKey = strings.TrimSpace(args[0])
+	} else {
+		fi, err := os.Stdin.Stat()
+		if err == nil && (fi.Mode()&os.ModeCharDevice) == 0 {
+			b, _ := io.ReadAll(os.Stdin)
+			rawKey = strings.TrimSpace(string(b))
+		} else {
+			fmt.Fprint(os.Stderr, "Paste OpenRouter API key (sk-or-v1-...): ")
+			var line string
+			_, _ = fmt.Fscanln(os.Stdin, &line)
+			rawKey = strings.TrimSpace(line)
+		}
+	}
+	rawKey = strings.Trim(rawKey, `"'`)
+	if rawKey == "" {
+		return &ExitError{Code: 2, Msg: "no API key provided (usage: pbpaste | deepswarm set-key  OR  deepswarm set-key sk-or-v1-...)"}
+	}
+
+	ki, err := openrouter.NewClient(rawKey).KeyStatus(ctx)
+	if err != nil {
+		return fmt.Errorf("key verification failed: %w", err)
+	}
+
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return errors.New("cannot resolve home directory")
+	}
+	cfgDir := filepath.Join(home, ".config", "deepswarm")
+	if err := os.MkdirAll(cfgDir, 0o700); err != nil {
+		return err
+	}
+	envFile := filepath.Join(cfgDir, "env")
+	if err := os.WriteFile(envFile, []byte("OPENROUTER_API_KEY="+rawKey+"\n"), 0o600); err != nil {
+		return err
+	}
+	fmt.Printf("Saved verified key to %s (0600) — usage=$%.4f remaining=$%.4f\n", envFile, ki.Usage, ki.LimitRemaining)
+	return nil
 }
 
 func cmdSkill(args []string) error {
