@@ -275,13 +275,15 @@ h1,h2,h3{
 }
 .ink-word{
   display:inline-block;
+  padding:0.04em 0.08em 0.16em 0;
+  margin-bottom:-0.14em;
 }
 
 @media (prefers-reduced-motion:no-preference){
   .ink-word{
     opacity:0;
-    transform:translateY(24%);
-    clip-path:inset(-12% -8% 104% -8%);
+    transform:translateY(22%);
+    clip-path:inset(0 0 100% 0);
     animation:inkRise 420ms var(--ease-out) forwards;
   }
   @supports (animation-delay: calc(sibling-index() * 0.1s)){
@@ -301,7 +303,7 @@ h1,h2,h3{
   to{
     opacity:1;
     transform:translateY(0);
-    clip-path:inset(-12% -8% -18% -8%);
+    clip-path:inset(0 0 0 0);
   }
 }
 
