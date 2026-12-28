@@ -272,9 +272,6 @@ h1,h2,h3{
 }
 .ink-mask{
   display:block;
-  overflow:hidden;
-  padding:0.04em 0.08em 0.18em 0;
-  margin-bottom:-0.16em;
 }
 .ink-word{
   display:inline-block;
@@ -283,7 +280,7 @@ h1,h2,h3{
 @media (prefers-reduced-motion:no-preference){
   .ink-word{
     opacity:0;
-    transform:translateY(36%);
+    transform:translateY(18px);
     animation:inkRise 420ms var(--ease-out) forwards;
   }
   @supports (animation-delay: calc(sibling-index() * 0.1s)){
