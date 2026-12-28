@@ -282,21 +282,21 @@ h1,h2,h3{
 @media (prefers-reduced-motion:no-preference){
   .ink-word{
     opacity:0;
-    transform:translateY(36%);
-    clip-path:inset(-12% -8% 110% -8%);
-    animation:inkRise 720ms var(--ease-out) forwards;
+    transform:translateY(24%);
+    clip-path:inset(-12% -8% 104% -8%);
+    animation:inkRise 420ms var(--ease-out) forwards;
   }
   @supports (animation-delay: calc(sibling-index() * 0.1s)){
     .ink-mask .ink-word{
-      animation-delay:calc((sibling-index() - 1) * 110ms + 40ms);
+      animation-delay:calc((sibling-index() - 1) * 70ms);
     }
     .ink-mask:nth-child(2) .ink-word{
-      animation-delay:160ms;
+      animation-delay:70ms;
     }
   }
   @supports not (animation-delay: calc(sibling-index() * 0.1s)){
-    .ink-mask:nth-child(1) .ink-word{animation-delay:40ms}
-    .ink-mask:nth-child(2) .ink-word{animation-delay:160ms}
+    .ink-mask:nth-child(1) .ink-word{animation-delay:0ms}
+    .ink-mask:nth-child(2) .ink-word{animation-delay:70ms}
   }
 }
 @keyframes inkRise{
