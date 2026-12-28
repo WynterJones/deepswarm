@@ -10,7 +10,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/WynterJones/deepswarm/internal/openrouter"
@@ -331,13 +330,7 @@ func runGate(ctx context.Context, cmdTmpl, id, outDir, outPath string, sectionPa
 
 	cmd := exec.CommandContext(gCtx, "bash", "-cu", script)
 	cmd.Env = env
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error {
-		if cmd.Process != nil {
-			return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-		}
-		return nil
-	}
+	configureGateProcessGroup(cmd)
 	cmd.WaitDelay = 2 * time.Second
 
 	out := &limitedBuffer{maxBytes: 64 * 1024}
