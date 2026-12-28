@@ -596,16 +596,20 @@ h1,h2,h3{
   flex-shrink:0;
   filter:drop-shadow(0 8px 18px rgba(0,0,0,.55));
 }
+.install-heading{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px;
+}
 .install-top h2{
   font-size:clamp(1.7rem,3vw,2.3rem);
   font-weight:800;
   letter-spacing:-.025em;
-  line-height:1.15;
+  line-height:1.12;
 }
 .ver-pill{
   display:inline-block;
-  vertical-align:middle;
-  margin-left:6px;
   font-size:.78rem;
   font-weight:600;
   padding:4px 9px;
