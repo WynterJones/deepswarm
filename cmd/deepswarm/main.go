@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -18,6 +19,9 @@ import (
 	"github.com/WynterJones/deepswarm/internal/openrouter"
 	"github.com/WynterJones/deepswarm/internal/runner"
 )
+
+//go:embed skill_embed.md
+var embeddedSkillMD string
 
 const Version = "0.2.0"
 
@@ -55,6 +59,8 @@ func main() {
 	case "modes":
 		cmdModes()
 		return
+	case "skill":
+		err = cmdSkill(args)
 	case "doctor":
 		err = cmdDoctor(ctx, args)
 	case "version", "--version", "-v":
@@ -93,6 +99,7 @@ Commands:
   deepswarm ask --prompt "..." [flags]        Single cheap worker call (reads stdin if omitted)
   deepswarm credits [--key-env VAR]           Check live OpenRouter usage and remaining limit
   deepswarm models [--filter deepseek]        List OpenRouter models and $/1M pricing
+  deepswarm skill [--install] [--force]       Print or install SKILL.md for Claude Code, Codex, and AGY
   deepswarm doctor [--key-env VAR]            Verify Go binary, Blood plan-check, and OpenRouter key
   deepswarm version                           Print version and platform details
 
@@ -128,11 +135,81 @@ func getClient(keyEnv string) (*openrouter.Client, error) {
 	if keyEnv == "" {
 		keyEnv = "OPENROUTER_API_KEY"
 	}
-	k := strings.TrimSpace(os.Getenv(keyEnv))
+	k := readConfigKey(keyEnv)
 	if k == "" {
-		return nil, fmt.Errorf("env %s is not set", keyEnv)
+		k = strings.TrimSpace(os.Getenv(keyEnv))
+	}
+	if k == "" {
+		return nil, fmt.Errorf("%s is not set (configure ~/.config/deepswarm/env or export %s)", keyEnv, keyEnv)
 	}
 	return openrouter.NewClient(k), nil
+}
+
+func readConfigKey(keyName string) string {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return ""
+	}
+	raw, err := os.ReadFile(filepath.Join(home, ".config", "deepswarm", "env"))
+	if err != nil {
+		return ""
+	}
+	for line := range strings.SplitSeq(string(raw), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		line = strings.TrimPrefix(line, "export ")
+		k, v, ok := strings.Cut(line, "=")
+		if ok && strings.TrimSpace(k) == keyName {
+			val := strings.Trim(strings.TrimSpace(v), `"'`)
+			if val != "" {
+				return val
+			}
+		}
+	}
+	return ""
+}
+
+func cmdSkill(args []string) error {
+	fs := flag.NewFlagSet("skill", flag.ContinueOnError)
+	install := fs.Bool("install", false, "install SKILL.md into ~/.agents/skills/deepswarm and link ~/.claude/skills/deepswarm")
+	force := fs.Bool("force", false, "overwrite existing SKILL.md if already present")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if !*install {
+		fmt.Print(embeddedSkillMD)
+		return nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return errors.New("cannot resolve user home directory")
+	}
+	sharedDir := filepath.Join(home, ".agents", "skills", "deepswarm")
+	skillFile := filepath.Join(sharedDir, "SKILL.md")
+	if err := os.MkdirAll(sharedDir, 0o755); err != nil {
+		return err
+	}
+	if _, statErr := os.Stat(skillFile); os.IsNotExist(statErr) || *force {
+		if err := os.WriteFile(skillFile, []byte(embeddedSkillMD), 0o644); err != nil {
+			return err
+		}
+		fmt.Printf("installed %s (Codex + Antigravity)\n", skillFile)
+	} else {
+		fmt.Printf("kept existing %s (pass --force to overwrite)\n", skillFile)
+	}
+
+	claudeSkills := filepath.Join(home, ".claude", "skills")
+	if err := os.MkdirAll(claudeSkills, 0o755); err == nil {
+		linkPath := filepath.Join(claudeSkills, "deepswarm")
+		if _, lErr := os.Lstat(linkPath); os.IsNotExist(lErr) {
+			if err := os.Symlink(sharedDir, linkPath); err == nil {
+				fmt.Printf("linked %s -> %s (Claude Code)\n", linkPath, sharedDir)
+			}
+		}
+	}
+	return nil
 }
 
 // runBloodPlanCheck validates the effective JSON payload with the companion Bloodlang binary when present.

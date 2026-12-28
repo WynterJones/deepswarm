@@ -1,5 +1,5 @@
 #!/bin/sh
-# DeepSwarm verified binary installer for macOS & Linux.
+# DeepSwarm verified binary + agent skill installer for macOS & Linux.
 # Usage: curl -fsSL https://deepswarm.wynter.ai/install.sh | sh
 set -eu
 
@@ -58,6 +58,10 @@ if [ -f "$tmpdir/unpack/deepswarm-plan-check" ]; then
   echo "Installed $BINDIR/deepswarm + $BINDIR/deepswarm-plan-check (Bloodlang validator)"
 else
   echo "Installed $BINDIR/deepswarm"
+fi
+
+if [ "${DEEPSWARM_SKIP_SKILL:-0}" != "1" ]; then
+  "$BINDIR/deepswarm" skill --install 2>/dev/null || true
 fi
 
 case ":$PATH:" in
