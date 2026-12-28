@@ -21,9 +21,9 @@
 | Composted Ideas | 0 |
 | Beads Issues | 0 ready · 0 open · 0 closed |
 | Justfile | `justfile` (11 recipes) |
-| State & Hygiene Signals | 1 oversized file (>700L) |
+| State & Hygiene Signals | Clean (14 source files — 0 oversized, 0 state-machine hotspots, 0 debug breakpoints) |
 | Context Hygiene | Clean (AGENTS.md 22L) |
-| Git Branch | `main` (8 uncommitted) |
+| Git Branch | `main` (3 uncommitted) |
 
 ---
 
