@@ -7,6 +7,10 @@
   };
 
   const INSTALLS = {
+    npm: {
+      cmd: "npm install -g deepswarm && deepswarm skill --install",
+      note: "Installs the native Go + Bloodlang binary for your OS via npm and wires the skill into Claude Code, Codex, and Antigravity."
+    },
     shell: {
       cmd: "curl -fsSL https://deepswarm.wynter.ai/install.sh | sh",
       note: "Detects macOS or Linux (ARM64 & x64), verifies the release archive checksum, and installs into ~/.local/bin."
@@ -175,7 +179,7 @@
 
   // Install method switcher with crisp typographic command crossfade
   function applyInstall(kind) {
-    const item = INSTALLS[kind] || INSTALLS.shell;
+    const item = INSTALLS[kind] || INSTALLS.npm;
     document.querySelectorAll(".install-tab").forEach((t) => {
       const on = t.dataset.install === kind;
       t.classList.toggle("is-active", on);

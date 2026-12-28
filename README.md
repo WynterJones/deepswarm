@@ -12,7 +12,13 @@ Live docs & interactive flow: **[deepswarm.wynter.ai](https://deepswarm.wynter.a
 
 ## Install
 
-### macOS & Linux (prebuilt verified binary)
+### npm (macOS, Linux & Windows — native Go + Bloodlang binary)
+```bash
+npm install -g deepswarm
+deepswarm skill --install
+```
+
+### Shell script (macOS & Linux verified tarball)
 ```bash
 curl -fsSL https://deepswarm.wynter.ai/install.sh | sh
 ```

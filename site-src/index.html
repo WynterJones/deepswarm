@@ -73,8 +73,8 @@
 
       <div class="cmd hero-cmd" aria-label="One-line install command">
         <span class="cmd-prompt mono" aria-hidden="true">$</span>
-        <code>curl -fsSL https://deepswarm.wynter.ai/install.sh | sh</code>
-        <button type="button" class="copy-btn" data-copy="curl -fsSL https://deepswarm.wynter.ai/install.sh | sh" aria-label="Copy install command">Copy</button>
+        <code>npm install -g deepswarm &amp;&amp; deepswarm skill --install</code>
+        <button type="button" class="copy-btn" data-copy="npm install -g deepswarm && deepswarm skill --install" aria-label="Copy install command">Copy</button>
       </div>
 
       <div class="hero-actions">
@@ -208,17 +208,18 @@
         </div>
 
         <div class="install-tabs" role="tablist" aria-label="Installation method">
-          <button type="button" class="install-tab is-active" role="tab" aria-selected="true" data-install="shell">Shell Script</button>
+          <button type="button" class="install-tab is-active" role="tab" aria-selected="true" data-install="npm">npm</button>
+          <button type="button" class="install-tab" role="tab" aria-selected="false" data-install="shell">Shell Script</button>
           <button type="button" class="install-tab" role="tab" aria-selected="false" data-install="go">Go Install</button>
           <button type="button" class="install-tab" role="tab" aria-selected="false" data-install="source">From Source</button>
         </div>
 
         <div class="cmd install-cmd-box">
           <span class="cmd-prompt mono" aria-hidden="true">$</span>
-          <code id="i-cmd">curl -fsSL https://deepswarm.wynter.ai/install.sh | sh</code>
-          <button type="button" class="copy-btn" id="i-copy" data-copy="curl -fsSL https://deepswarm.wynter.ai/install.sh | sh" aria-label="Copy selected install command">Copy</button>
+          <code id="i-cmd">npm install -g deepswarm &amp;&amp; deepswarm skill --install</code>
+          <button type="button" class="copy-btn" id="i-copy" data-copy="npm install -g deepswarm && deepswarm skill --install" aria-label="Copy selected install command">Copy</button>
         </div>
-        <p class="install-note" id="i-note">Detects macOS or Linux (ARM64 &amp; x64), verifies the release archive checksum, and installs&nbsp;into&nbsp;<code>~/.local/bin</code>.</p>
+        <p class="install-note" id="i-note">Installs the native Go + Bloodlang binary for your OS via npm and wires the skill into Claude Code, Codex, and&nbsp;Antigravity.</p>
 
         <div class="dl-grid" aria-label="Direct platform binary archives">
           <a class="dl-chip" href="https://github.com/WynterJones/deepswarm/releases/download/v0.2.0/deepswarm_0.2.0_darwin_arm64.tar.gz">
@@ -317,6 +318,7 @@
       <img src="https://wynter.ai/assets/logo-c846ad1b.png" alt="Wynter.ai" width="51" height="25">
     </a>
     <nav class="foot-links" aria-label="Footer">
+      <a href="https://www.npmjs.com/package/deepswarm" target="_blank" rel="noopener noreferrer">npm</a>
       <a href="https://github.com/WynterJones/deepswarm" target="_blank" rel="noopener noreferrer">GitHub</a>
       <a href="#install">Install</a>
       <a href="/llms.txt">llms.txt</a>

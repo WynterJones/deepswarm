@@ -42,6 +42,7 @@ fs.writeFileSync(path.join(OUT, 'llms.txt'), `# DeepSwarm (deepswarm.wynter.ai)
 > Plan high. Execute cheap. Zero-dependency Go 1.25 supervisor CLI + local Bloodlang plan validator for running parallel DeepSeek V4.1 Flash worker waves over OpenRouter. Works identically in Antigravity (agy), Claude Code (claude), and Codex (codex).
 
 ## Install
+- npm (macOS, Linux & Windows native binary): npm install -g deepswarm && deepswarm skill --install
 - Shell (macOS & Linux): curl -fsSL https://deepswarm.wynter.ai/install.sh | sh
 - Go 1.24+: go install github.com/WynterJones/deepswarm/cmd/deepswarm@latest
 - Public GitHub repo: https://github.com/WynterJones/deepswarm
