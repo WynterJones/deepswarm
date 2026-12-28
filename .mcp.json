@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "farmwork": {
+      "args": [
+        "mcp"
+      ],
+      "command": "farmwork"
+    }
+  }
+}

@@ -1,0 +1,389 @@
+// Local non-TLS Bloodlang plan validator for DeepSwarm job manifests.
+// Enforces mode/format/reasoning enums, numeric bounds, path normalization,
+// traversal bans, segment-aware directory overlap detection, and army-mode invariants.
+
+@derive(std.Json)
+pub struct TaskEntry {
+    pub id: str,
+    pub prompt: str,
+    @std.Json(omit_empty)
+    pub files: Option<Vec<str>>,
+    @std.Json(omit_empty)
+    pub inputs: Option<Vec<str>>,
+    @std.Json(omit_empty)
+    pub out_file: Option<str>,
+    @std.Json(omit_empty)
+    pub out_files: Option<Map<str, str>>,
+}
+
+@derive(std.Json)
+pub struct PlanDoc {
+    @std.Json(omit_empty)
+    pub mode: Option<str>,
+    @std.Json(omit_empty)
+    pub format: Option<str>,
+    @std.Json(omit_empty)
+    pub delimiters: Option<Vec<str>>,
+    @std.Json(omit_empty)
+    pub reasoning: Option<str>,
+    @std.Json(omit_empty)
+    pub max_tokens: Option<i64>,
+    @std.Json(omit_empty)
+    pub budget_usd: Option<f64>,
+    @std.Json(omit_empty)
+    pub concurrency: Option<i64>,
+    @std.Json(omit_empty)
+    pub retries: Option<i64>,
+    @std.Json(omit_empty)
+    pub gate_cmd: Option<str>,
+    pub tasks: Vec<TaskEntry>,
+}
+
+pub fn ascii_lower(s: str) -> str {
+    let b = std.bytes.Bytes.with_capacity(s.len())
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        let lc = if c >= 65 && c <= 90 { c + 32 } else { c }
+        b.push_byte(lc)
+    }
+    b.to_str() catch {
+        std.Malformed { .. } => s.clone()
+    }
+}
+
+pub fn valid_mode(m: str) -> bool {
+    m == "normal" || m == "turbo" || m == "insane" || m == "army"
+}
+
+pub fn valid_format(f: str) -> bool {
+    f == "raw" || f == "json" || f == "delim"
+}
+
+pub fn valid_reasoning(r: str) -> bool {
+    r == "" || r == "off" || r == "none" || r == "false" || r == "low" || r == "medium" || r == "high"
+}
+
+// Normalizes a relative repo/artifact path and rejects absolute paths, Windows drives, or '..' traversal.
+pub fn normalize_rel_path(raw: str) -> Result<str, str> {
+    let trimmed = raw.trim().replace("\\", "/")
+    if trimmed.is_empty() {
+        return .Err("empty path")
+    }
+    if trimmed.starts_with("/") || trimmed.starts_with("~") {
+        return .Err("absolute path '$raw' is not allowed")
+    }
+    if trimmed.len() >= 2 && trimmed.byte(1) == 58 {
+        return .Err("drive-qualified path '$raw' is not allowed")
+    }
+    let parts = trimmed.split("/")
+    let segs = Vec.new<str>()
+    for p in parts {
+        if p.is_empty() || p == "." {
+            // skip redundant separators and leading ./
+        } else if p == ".." {
+            return .Err("path traversal '..' is not allowed in '$raw'")
+        } else {
+            segs.push(ascii_lower(p))
+        }
+    }
+    if segs.is_empty() {
+        return .Err("path '$raw' resolves to current root '.'")
+    }
+    .Ok(std.text.join(segs, "/"))
+}
+
+// Segment-aware overlap check: 'src' overlaps 'src/a.go', while 'src' does NOT overlap 'src2/a.go'.
+pub fn paths_overlap(a: str, b: str) -> bool {
+    if a == b {
+        return true
+    }
+    let a_slash = "$a/"
+    let b_slash = "$b/"
+    b.starts_with(a_slash) || a.starts_with(b_slash)
+}
+
+priv fn reserved_artifact(norm: str) -> bool {
+    norm == "results.jsonl" || norm == "summary.json" || norm == "digest.md" || norm == "eval-scorecard.json"
+}
+
+pub fn check_plan(doc: PlanDoc) -> Result<str, str> {
+    let mode_raw = ascii_lower((doc.mode ?? "").trim())
+    let mode = if mode_raw.is_empty() { "normal" } else { mode_raw }
+    if !valid_mode(mode) {
+        return .Err("invalid mode '$mode' (expected normal, turbo, insane, or army)")
+    }
+
+    let fmt_raw = ascii_lower((doc.format ?? "").trim())
+    let fmt = if fmt_raw.is_empty() { "raw" } else { fmt_raw }
+    if !valid_format(fmt) {
+        return .Err("invalid format '$fmt' (expected raw, json, or delim)")
+    }
+
+    if fmt == "delim" {
+        if doc.delimiters is .Some(ds) {
+            if ds.is_empty() {
+                return .Err("format 'delim' requires at least one delimiter")
+            }
+            let seen_d = Set.new<str>()
+            for d in ds {
+                let dt = d.trim()
+                if dt.is_empty() {
+                    return .Err("delimiters cannot contain empty strings")
+                }
+                if !seen_d.insert(dt.clone()) {
+                    return .Err("duplicate delimiter '$dt'")
+                }
+            }
+        } else {
+            return .Err("format 'delim' requires delimiters array")
+        }
+    }
+
+    let reas = ascii_lower((doc.reasoning ?? "").trim())
+    if !valid_reasoning(reas) {
+        return .Err("invalid reasoning '$reas' (expected off, low, medium, or high)")
+    }
+
+    if doc.budget_usd is .Some(b) {
+        if b <= 0.0 || b > 100.0 {
+            return .Err("budget_usd must be > 0 and <= 100.00")
+        }
+    }
+
+    if doc.concurrency is .Some(c) {
+        if c < 1 || c > 128 {
+            return .Err("concurrency must be between 1 and 128")
+        }
+    }
+
+    if doc.retries is .Some(r) {
+        if r < 0 || r > 5 {
+            return .Err("retries must be between 0 and 5")
+        }
+    }
+
+    if doc.max_tokens is .Some(mt) {
+        if mt < 1 || mt > 32768 {
+            return .Err("max_tokens must be between 1 and 32768")
+        }
+        if (mode == "insane" || mode == "army") && mt > 16384 {
+            return .Err("max_tokens > 16384 in $mode mode risks OpenRouter in-flight 402 locks")
+        }
+    }
+
+    if doc.tasks.is_empty() {
+        return .Err("plan has zero tasks")
+    }
+    if doc.tasks.len() > 1000 {
+        return .Err("plan exceeds 1000 tasks maximum per wave")
+    }
+
+    let gate = (doc.gate_cmd ?? "").trim()
+    if mode == "army" && gate.is_empty() {
+        return .Err("army mode requires a non-empty gate_cmd")
+    }
+
+    let seen_ids = Set.new<str>()
+    let owned_paths = Vec.new<str>()
+    let owned_by = Vec.new<str>()
+    let out_paths = Vec.new<str>()
+    let out_by = Vec.new<str>()
+
+    for t in doc.tasks {
+        let tid = t.id.trim()
+        if tid.is_empty() {
+            return .Err("task missing id")
+        }
+        if tid.contains("..") || tid.starts_with("/") {
+            return .Err("task id '$tid' contains unsafe path characters")
+        }
+        if t.prompt.trim().is_empty() {
+            return .Err("task '$tid' missing prompt")
+        }
+        if !seen_ids.insert(ascii_lower(tid)) {
+            return .Err("duplicate task id '$tid'")
+        }
+
+        let task_file_count: u64 = 0
+        if t.files is .Some(fs) {
+            for f in fs {
+                let norm = match normalize_rel_path(f) {
+                    .Ok(n) => n,
+                    .Err(msg) => { return .Err("task '$tid' invalid file: $msg") }
+                }
+                for k in 0..owned_paths.len() {
+                    let prev_path = owned_paths[k]
+                    let prev_owner = owned_by[k]
+                    if prev_owner != tid && paths_overlap(prev_path, norm) {
+                        return .Err("file/directory overlap: '$norm' ('$tid') collides with '$prev_path' ('$prev_owner')")
+                    }
+                }
+                owned_paths.push(norm)
+                owned_by.push(tid.clone())
+                task_file_count += 1
+            }
+        }
+
+        if mode == "army" && task_file_count == 0 {
+            return .Err("army mode requires non-empty disjoint 'files' on every task (missing on '$tid')")
+        }
+
+        if t.inputs is .Some(ins) {
+            for inp in ins {
+                match normalize_rel_path(inp) {
+                    .Ok(_) => {},
+                    .Err(msg) => { return .Err("task '$tid' invalid input: $msg") }
+                }
+            }
+        }
+
+        if t.out_file is .Some(of) {
+            if !of.trim().is_empty() {
+                let norm_out = match normalize_rel_path(of) {
+                    .Ok(n) => n,
+                    .Err(msg) => { return .Err("task '$tid' invalid out_file: $msg") }
+                }
+                if reserved_artifact(norm_out) {
+                    return .Err("task '$tid' out_file '$of' collides with reserved runner metadata")
+                }
+                for k in 0..out_paths.len() {
+                    if paths_overlap(out_paths[k], norm_out) {
+                        return .Err("output path collision: '$norm_out' ('$tid') collides with '${out_paths[k]}' ('${out_by[k]}')")
+                    }
+                }
+                out_paths.push(norm_out)
+                out_by.push(tid.clone())
+            }
+        }
+
+        if t.out_files is .Some(ofs) {
+            let keys = ofs.keys_view()
+            for idx in 0..keys.len() {
+                let sec = keys[idx]
+                let .Some(dest) = ofs.lookup(sec) else {
+                    return .Err("task '$tid' missing destination for '$sec'")
+                }
+                let norm_dest = match normalize_rel_path(dest) {
+                    .Ok(n) => n,
+                    .Err(msg) => { return .Err("task '$tid' invalid out_files['$sec']: $msg") }
+                }
+                if reserved_artifact(norm_dest) {
+                    return .Err("task '$tid' out_files['$sec'] collides with reserved runner metadata")
+                }
+                for k in 0..out_paths.len() {
+                    if paths_overlap(out_paths[k], norm_dest) {
+                        return .Err("output path collision: '$norm_dest' ('$tid') collides with '${out_paths[k]}' ('${out_by[k]}')")
+                    }
+                }
+                out_paths.push(norm_dest)
+                out_by.push(tid.clone())
+            }
+        }
+    }
+
+    .Ok("ok mode=$mode tasks=${doc.tasks.len()} owned_files=${owned_paths.len()}")
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() == 0 {
+            std.sys.Stdio.eprintln("usage: deepswarm-plan-check <job.json>")
+            return 2
+        }
+        let path = args[0]
+        if path == "--version" || path == "version" {
+            std.sys.Stdio.write_out("deepswarm-plan-check 0.2.0 (blood)\n") catch {
+                std.sys.IoError { .. } => { return 1 }
+            }
+            return 0
+        }
+        let text = std.sys.Fs.read_text(path) catch {
+            std.sys.IoError { .. } => {
+                std.sys.Stdio.eprintln("cannot read '$path'")
+                return 1
+            }
+            std.Malformed { .. } => {
+                std.sys.Stdio.eprintln("invalid utf-8 in '$path'")
+                return 1
+            }
+        }
+        let doc = std.json.decode<PlanDoc>(text) catch {
+            std.json.Bad { .. } => {
+                std.sys.Stdio.eprintln("invalid json in '$path'")
+                return 1
+            }
+        }
+        match check_plan(doc) {
+            .Ok(msg) => {
+                std.sys.Stdio.write_out("$msg\n") catch {
+                    std.sys.IoError { .. } => { return 1 }
+                }
+                return 0
+            }
+            .Err(msg) => {
+                std.sys.Stdio.eprintln(msg)
+                return 1
+            }
+        }
+    }
+}
+
+test "accepts valid disjoint army plan and case-insensitive mode" {
+    let raw = "{\"mode\":\"Army\",\"gate_cmd\":\"go test\",\"tasks\":[{\"id\":\"a\",\"prompt\":\"do a\",\"files\":[\"src/a.go\"]},{\"id\":\"b\",\"prompt\":\"do b\",\"files\":[\"src2/a.go\"]}]}"
+    let res = try std.json.decode<PlanDoc>(raw)
+    match res {
+        .Ok(doc) => assert(check_plan(doc).is_ok()),
+        .Err(_) => assert(false),
+    }
+}
+
+test "rejects dot-slash and case-folded colliding files" {
+    let raw = "{\"mode\":\"turbo\",\"tasks\":[{\"id\":\"a\",\"prompt\":\"do a\",\"files\":[\"./Shared.go\"]},{\"id\":\"b\",\"prompt\":\"do b\",\"files\":[\"shared.go\"]}]}"
+    let res = try std.json.decode<PlanDoc>(raw)
+    match res {
+        .Ok(doc) => assert(check_plan(doc).is_err()),
+        .Err(_) => assert(false),
+    }
+}
+
+test "rejects directory prefix overlap across tasks" {
+    let raw = "{\"mode\":\"normal\",\"tasks\":[{\"id\":\"a\",\"prompt\":\"do a\",\"files\":[\"src/auth/\"]},{\"id\":\"b\",\"prompt\":\"do b\",\"files\":[\"src/auth/callback.go\"]}]}"
+    let res = try std.json.decode<PlanDoc>(raw)
+    match res {
+        .Ok(doc) => assert(check_plan(doc).is_err()),
+        .Err(_) => assert(false),
+    }
+}
+
+test "rejects path traversal and unsafe bounds" {
+    let raw1 = "{\"mode\":\"normal\",\"tasks\":[{\"id\":\"a\",\"prompt\":\"do a\",\"files\":[\"../../etc/passwd\"]}]}"
+    let res1 = try std.json.decode<PlanDoc>(raw1)
+    match res1 {
+        .Ok(doc) => assert(check_plan(doc).is_err()),
+        .Err(_) => assert(false),
+    }
+
+    let raw2 = "{\"mode\":\"normal\",\"budget_usd\":-5,\"concurrency\":100000,\"tasks\":[{\"id\":\"a\",\"prompt\":\"do a\"}]}"
+    let res2 = try std.json.decode<PlanDoc>(raw2)
+    match res2 {
+        .Ok(doc) => assert(check_plan(doc).is_err()),
+        .Err(_) => assert(false),
+    }
+}
+
+test "rejects army without gate or without files" {
+    let raw1 = "{\"mode\":\"army\",\"tasks\":[{\"id\":\"a\",\"prompt\":\"do a\",\"files\":[\"a.go\"]}]}"
+    let res1 = try std.json.decode<PlanDoc>(raw1)
+    match res1 {
+        .Ok(doc) => assert(check_plan(doc).is_err()),
+        .Err(_) => assert(false),
+    }
+
+    let raw2 = "{\"mode\":\"army\",\"gate_cmd\":\"go test\",\"tasks\":[{\"id\":\"a\",\"prompt\":\"do a\"}]}"
+    let res2 = try std.json.decode<PlanDoc>(raw2)
+    match res2 {
+        .Ok(doc) => assert(check_plan(doc).is_err()),
+        .Err(_) => assert(false),
+    }
+}

@@ -1,0 +1,26 @@
+{
+  "commands": {
+    "build": "go build ./...",
+    "lint": "go vet ./...",
+    "test": "go test -race ./..."
+  },
+  "lastGates": {
+    "date": "2026-12-28",
+    "commitSha": "0159506",
+    "allPassed": true,
+    "anyTimedOut": false,
+    "timedOutGates": [],
+    "ranCount": 4,
+    "passedCount": 4,
+    "gates": {
+      "build": "passed",
+      "lint": "passed",
+      "security": "passed",
+      "test": "passed"
+    }
+  },
+  "name": "deepswarm",
+  "packageManager": "go",
+  "stack": "go",
+  "version": "3.5.0-go"
+}

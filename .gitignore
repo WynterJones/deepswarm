@@ -1,0 +1,10 @@
+dist/
+site/
+deepswarm-out/
+.bleeds/
+.farmwork/
+blood/.blood/
+.DS_Store
+*.tmp
+.env
+.env.*
