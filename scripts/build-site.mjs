@@ -53,12 +53,13 @@ fs.writeFileSync(path.join(OUT, 'llms.txt'), `# DeepSwarm (deepswarm.wynter.ai)
 - army: 64 workers, $3.00 cap, reasoning off, 3 retries (requires gate_cmd + disjoint files on every task)
 
 ## Commands
+- pbpaste | deepswarm set-key (saves & verifies key in ~/.config/deepswarm/env)
 - deepswarm doctor
 - deepswarm modes
-- deepswarm plan --mode normal|turbo|insane|army --out job.json
+- deepswarm plan [--from-bleeds] --mode normal|turbo|insane|army --out job.json
 - deepswarm-plan-check job.json (Bloodlang local zero-network validator)
-- deepswarm run --spec job.json --dry-run
-- deepswarm run --spec job.json [--resume]
+- deepswarm run [--spec job.json | --from-bleeds] [--resume] [--dry-run]
+- deepswarm skill --install (auto-wires Claude Code, Codex, and Antigravity skill)
 - deepswarm eval --spec job.json --modes normal,turbo --runs 2
 - deepswarm ask --system "Return JSON only." --prompt "..."
 

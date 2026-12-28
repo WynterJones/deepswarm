@@ -57,13 +57,14 @@ deepswarm doctor
 ## Quick Start
 
 ```bash
-export OPENROUTER_API_KEY="sk-or-v1-..."
-
-# 1. Verify binary, Blood validator, and live OpenRouter balance
+# 1. Save & verify your OpenRouter key once (~/.config/deepswarm/env, 0600)
+pbpaste | deepswarm set-key
 deepswarm doctor
 
-# 2. Scaffold a vertical-slice job manifest
+# 2. Scaffold a vertical-slice job manifest (or pull ready parallel lanes from Bleeds .bleeds/)
 deepswarm plan --mode normal --out job.json
+# Or directly from Bleeds:
+deepswarm run --from-bleeds --mode turbo --gate "go test ./..." --dry-run
 
 # 3. Run zero-network Bloodlang preflight + dry run
 deepswarm-plan-check job.json
