@@ -93,8 +93,8 @@ Works identically from Antigravity (agy), Claude Code (claude), and Codex (codex
 
 Commands:
   deepswarm modes                             Show normal / turbo / insane / army presets
-  deepswarm plan [--mode M] [--out job.json]  Write a Plan-High vertical-slice manifest
-  deepswarm run --spec job.json [flags]       Validate (Blood + Go) and execute gated swarm
+  deepswarm plan [--from-bleeds] [flags]      Write a Plan-High manifest (or pull ready Bleeds lanes)
+  deepswarm run [--spec f | --from-bleeds]    Validate (Blood + Go) and execute gated swarm (auto-syncs Bleeds)
   deepswarm eval --spec job.json [flags]      Benchmark pass rate, cost, cache hit %%, and p95 latency
   deepswarm ask --prompt "..." [flags]        Single cheap worker call (reads stdin if omitted)
   deepswarm credits [--key-env VAR]           Check live OpenRouter usage and remaining limit
@@ -269,17 +269,27 @@ func cmdDoctor(ctx context.Context, args []string) error {
 		fmt.Printf("2. blood plan-check:    optional companion not on PATH (Go parity validator active)\n")
 	}
 
+	if bBin := runner.FindBleedsBin(); bBin != "" {
+		ws := "no .bleeds/ in current dir"
+		if runner.HasBleedsWorkspace("") {
+			ws = ".bleeds/ active in workspace"
+		}
+		fmt.Printf("3. bleeds task store:   ok (%s · %s)\n", bBin, ws)
+	} else {
+		fmt.Printf("3. bleeds task store:   optional (bleeds/bd not on PATH)\n")
+	}
+
 	c, err := getClient(*keyEnv)
 	if err != nil {
-		fmt.Printf("3. openrouter key:      missing (%s not set)\n", *keyEnv)
+		fmt.Printf("4. openrouter key:      missing (%s not set)\n", *keyEnv)
 		return nil
 	}
 	ki, err := c.KeyStatus(ctx)
 	if err != nil {
-		fmt.Printf("3. openrouter key:      FAIL (%v)\n", err)
+		fmt.Printf("4. openrouter key:      FAIL (%v)\n", err)
 		return err
 	}
-	fmt.Printf("3. openrouter key:      ok (usage=$%.4f remaining=$%.4f free_tier=%v)\n",
+	fmt.Printf("4. openrouter key:      ok (usage=$%.4f remaining=$%.4f free_tier=%v)\n",
 		ki.Usage, ki.LimitRemaining, ki.IsFreeTier)
 	return nil
 }
@@ -404,6 +414,14 @@ func loadAndConfigureSpec(specPath, modeOverride string, par int, budget float64
 func cmdRun(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("run", flag.ContinueOnError)
 	specPath := fs.String("spec", "", "path to job spec JSON")
+	fromBleeds := fs.Bool("from-bleeds", false, "pull ready parallel-safe tasks directly from Bleeds (.bleeds/)")
+	parentID := fs.String("parent", "", "filter Bleeds ready tasks by parent/epic ID (with --from-bleeds)")
+	label := fs.String("label", "", "filter Bleeds ready tasks by label (with --from-bleeds)")
+	limit := fs.Int("limit", 0, "max Bleeds ready tasks to pull (with --from-bleeds)")
+	system := fs.String("system", "", "system prompt override when running --from-bleeds")
+	gate := fs.String("gate", "", "gate_cmd override (e.g. 'go test ./...')")
+	outDir := fs.String("out-dir", "", "output directory override")
+	noBleeds := fs.Bool("no-bleeds", false, "disable automatic Bleeds claim/close lifecycle sync")
 	keyEnv := fs.String("key-env", "OPENROUTER_API_KEY", "env var holding OpenRouter API key")
 	mode := fs.String("mode", "", "override mode: normal|turbo|insane|army")
 	par := fs.Int("par", 0, "override concurrency")
@@ -414,14 +432,63 @@ func cmdRun(ctx context.Context, args []string) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if *specPath == "" {
-		return &ExitError{Code: 2, Msg: "missing --spec <job.json>"}
-	}
 
-	spec, err := loadAndConfigureSpec(*specPath, *mode, *par, *budget, *resume)
-	if err != nil {
-		return err
+	var (
+		spec runner.JobSpec
+		err  error
+	)
+	if *fromBleeds {
+		mName := *mode
+		if mName == "" {
+			mName = "normal"
+		}
+		var rep runner.BleedsReport
+		spec, rep, err = runner.BuildSpecFromBleeds(runner.BleedsPlanOptions{
+			Mode:     mName,
+			ParentID: *parentID,
+			Label:    *label,
+			Limit:    *limit,
+			System:   *system,
+			GateCmd:  *gate,
+			OutDir:   *outDir,
+		})
+		if err != nil {
+			return &ExitError{Code: 2, Msg: err.Error()}
+		}
+		fmt.Fprintf(os.Stderr, "[bleeds] admitted %d/%d ready parallel-safe tasks", rep.Admitted, rep.ReadyTotal)
+		if len(rep.SkippedOverlaps) > 0 {
+			fmt.Fprintf(os.Stderr, " (skipped overlapping/unscoped: %s)", strings.Join(rep.SkippedOverlaps, ", "))
+		}
+		fmt.Fprintln(os.Stderr)
+		if *par > 0 {
+			spec.Concurrency = *par
+		}
+		if *budget > 0 {
+			spec.BudgetUSD = *budget
+		}
+		spec.Resume = *resume
+		if err := spec.ApplyDefaults(); err != nil {
+			return &ExitError{Code: 2, Msg: err.Error()}
+		}
+	} else {
+		if *specPath == "" {
+			return &ExitError{Code: 2, Msg: "missing --spec <job.json> (or pass --from-bleeds)"}
+		}
+		spec, err = loadAndConfigureSpec(*specPath, *mode, *par, *budget, *resume)
+		if err != nil {
+			return err
+		}
+		if strings.TrimSpace(*gate) != "" {
+			spec.GateCmd = strings.TrimSpace(*gate)
+		}
+		if strings.TrimSpace(*outDir) != "" {
+			spec.OutDir = strings.TrimSpace(*outDir)
+		}
+		if err := spec.Validate(); err != nil {
+			return &ExitError{Code: 2, Msg: err.Error()}
+		}
 	}
+	spec.NoBleeds = *noBleeds
 	if !*skipPlanCheck {
 		if err := runBloodPlanCheck(spec); err != nil {
 			return err
@@ -593,6 +660,12 @@ func cmdInit(args []string) error {
 	fs := flag.NewFlagSet("plan", flag.ContinueOnError)
 	out := fs.String("out", "deepswarm.job.json", "output path for starter job spec")
 	mode := fs.String("mode", "normal", "normal|turbo|insane|army")
+	fromBleeds := fs.Bool("from-bleeds", false, "populate tasks from ready parallel-safe Bleeds issues (.bleeds/)")
+	parentID := fs.String("parent", "", "filter Bleeds ready tasks by parent/epic ID")
+	label := fs.String("label", "", "filter Bleeds ready tasks by label")
+	limit := fs.Int("limit", 0, "max Bleeds ready tasks to pull")
+	system := fs.String("system", "", "custom static system prompt (with --from-bleeds)")
+	gate := fs.String("gate", "", "deterministic gate_cmd (with --from-bleeds)")
 	force := fs.Bool("force", false, "overwrite existing output file")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -601,6 +674,26 @@ func cmdInit(args []string) error {
 		if _, err := os.Stat(*out); err == nil {
 			return &ExitError{Code: 2, Msg: fmt.Sprintf("%s already exists (pass --force to overwrite)", *out)}
 		}
+	}
+	if *fromBleeds {
+		spec, rep, err := runner.BuildSpecFromBleeds(runner.BleedsPlanOptions{
+			Mode:     *mode,
+			ParentID: *parentID,
+			Label:    *label,
+			Limit:    *limit,
+			System:   *system,
+			GateCmd:  *gate,
+		})
+		if err != nil {
+			return &ExitError{Code: 2, Msg: err.Error()}
+		}
+		b, _ := json.MarshalIndent(spec, "", "  ")
+		if err := os.WriteFile(*out, append(b, '\n'), 0o644); err != nil {
+			return err
+		}
+		fmt.Printf("wrote %s from Bleeds (%d/%d ready parallel-safe tasks, mode=%s, workers=%d, budget=$%.2f)\n",
+			*out, rep.Admitted, rep.ReadyTotal, spec.Mode, spec.Concurrency, spec.BudgetUSD)
+		return nil
 	}
 	m, ok := runner.Modes[strings.ToLower(*mode)]
 	if !ok {

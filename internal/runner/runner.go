@@ -70,6 +70,8 @@ func Run(ctx context.Context, client *openrouter.Client, spec JobSpec, logFn fun
 	}
 
 	budget := newBudgetTracker(spec.BudgetUSD, promptRate, complRate)
+	bleeds := newBleedsTracker(spec)
+	var bleedsClosed atomic.Int32
 	start := time.Now()
 
 	var startKeyUsage *float64
@@ -183,7 +185,27 @@ func Run(ctx context.Context, client *openrouter.Client, spec JobSpec, logFn fun
 			return
 		}
 		sessID := fmt.Sprintf("%s-%d", sessionBase, idx%sessionShards)
+		bid := strings.TrimSpace(t.BleedsID)
+		if bleeds != nil && bid != "" {
+			if cErr := bleeds.claim(bid); cErr != nil {
+				r := TaskResult{ID: t.ID, Fingerprint: fp, Error: cErr.Error(), Meta: t.Meta}
+				r.Transition(StatusError)
+				recordTask(idx, r)
+				return
+			}
+		}
 		res := execTask(ctx, client, spec, staticSystem, t, taskPrompts[idx], fp, sessID, idx, reasoningPrefs, provPrefs, respFmt, budget, gateSem, onUsage)
+		if bleeds != nil && bid != "" {
+			switch res.Outcome {
+			case StatusOK:
+				bleeds.closeOK(bid, res)
+				bleedsClosed.Add(1)
+			case StatusSkippedBudget, StatusCancelled:
+				bleeds.releaseOnIncomplete(bid)
+			default:
+				bleeds.recordFailure(bid, res)
+			}
+		}
 		recordTask(idx, res)
 	}
 
@@ -238,6 +260,7 @@ func Run(ctx context.Context, client *openrouter.Client, spec JobSpec, logFn fun
 	kCancel()
 
 	sum := buildSummary(spec, results, start, totalCalls.Load(), totalPrompt.Load(), totalCached.Load(), totalCompletion.Load(), budget, startKeyUsage, endKeyUsage, reducePath)
+	sum.BleedsClosed = int(bleedsClosed.Load())
 
 	digestPath := filepath.Join(spec.OutDir, "digest.md")
 	sum.DigestFile = digestPath

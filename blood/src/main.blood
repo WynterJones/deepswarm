@@ -7,6 +7,8 @@ pub struct TaskEntry {
     pub id: str,
     pub prompt: str,
     @std.Json(omit_empty)
+    pub bleeds_id: Option<str>,
+    @std.Json(omit_empty)
     pub files: Option<Vec<str>>,
     @std.Json(omit_empty)
     pub inputs: Option<Vec<str>>,

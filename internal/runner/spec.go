@@ -63,11 +63,14 @@ type JobSpec struct {
 	Reduce        *ReduceSpec `json:"reduce,omitempty"`
 	Tasks         []TaskSpec  `json:"tasks"`
 
-	Resume bool `json:"-"`
+	Resume    bool   `json:"-"`
+	NoBleeds  bool   `json:"-"`
+	BleedsBin string `json:"-"`
 }
 
 type TaskSpec struct {
 	ID       string            `json:"id"`
+	BleedsID string            `json:"bleeds_id,omitempty"`
 	Prompt   string            `json:"prompt"`
 	Files    []string          `json:"files,omitempty"`
 	Inputs   []string          `json:"inputs,omitempty"`
@@ -113,6 +116,7 @@ type Summary struct {
 	Concurrency      int          `json:"concurrency"`
 	TasksTotal       int          `json:"tasks_total"`
 	OK               int          `json:"ok"`
+	BleedsClosed     int          `json:"bleeds_closed,omitempty"`
 	Resumed          int          `json:"resumed,omitempty"`
 	FirstPassOK      int          `json:"first_pass_ok"`
 	GateFail         int          `json:"gate_fail"`
