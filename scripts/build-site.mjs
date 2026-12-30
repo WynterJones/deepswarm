@@ -10,10 +10,38 @@ const OUT = path.join(ROOT, 'site');
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
 
+const hashOf = (raw) => crypto.createHash('sha256').update(raw).digest('hex').slice(0, 10);
+
+// Vendored runtimes: Cels (hero simulator) and RabbitUI (card and button lighting).
+// Their file names are fixed, so every reference gets a ?v=<content hash> for the same cache reason as below.
+const versions = new Map();
+function copyRuntime(dir) {
+  const to = path.join(OUT, dir);
+  fs.cpSync(path.join(SRC, dir), to, { recursive: true });
+  if (dir === 'cels') {
+    // The upstream player imports its app module at a fixed ?v=5. Point it at the current build of ours.
+    const playerPath = path.join(to, 'cels-player.js');
+    const player = fs.readFileSync(playerPath, 'utf8');
+    const appImport = './cels-apps.js?v=5';
+    if (!player.includes(appImport)) throw new Error(`cels-player.js no longer imports ${appImport}`);
+    fs.writeFileSync(playerPath, player.replace(appImport, `./cels-apps.js?v=${hashOf(fs.readFileSync(path.join(to, 'cels-apps.js')))}`));
+  }
+  for (const f of fs.readdirSync(to)) versions.set(`/${dir}/${f}`, hashOf(fs.readFileSync(path.join(to, f))));
+}
+copyRuntime('cels');
+copyRuntime('rabbit');
+
+function stampRuntimes(text) {
+  return text.replace(/"(\/(?:cels|rabbit)\/[\w.-]+)"/g, (_, url) => {
+    if (!versions.has(url)) throw new Error(`Missing runtime file: ${url}`);
+    return `"${url}?v=${versions.get(url)}"`;
+  });
+}
+
 // Content-hash CSS and JS so Cloudflare zone caching never serves stale bundles.
 function writeHashed(name, ext) {
-  const raw = fs.readFileSync(path.join(SRC, name));
-  const hash = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 10);
+  const raw = stampRuntimes(fs.readFileSync(path.join(SRC, name), 'utf8'));
+  const hash = hashOf(raw);
   const outName = `${path.basename(name, ext)}-${hash}${ext}`;
   fs.writeFileSync(path.join(OUT, 'assets', outName), raw);
   return `/assets/${outName}`;
@@ -23,7 +51,7 @@ const cssPath = writeHashed('styles.css', '.css');
 const jsPath = writeHashed('app.js', '.js');
 
 let html = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
-html = html.replace('__CSS__', cssPath).replace('__JS__', jsPath);
+html = stampRuntimes(html).replace('__CSS__', cssPath).replace('__JS__', jsPath);
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 fs.copyFileSync(path.join(SRC, 'install.sh'), path.join(OUT, 'install.sh'));
 
@@ -71,7 +99,7 @@ fs.writeFileSync(path.join(OUT, 'llms.txt'), `# DeepSwarm (deepswarm.wynter.ai)
 
 const csp = [
   "default-src 'self'",
-  "script-src 'self' https://stats.wynter.ai https://wynter.ai https://static.cloudflareinsights.com",
+  "script-src 'self' 'wasm-unsafe-eval' https://stats.wynter.ai https://wynter.ai https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://wynter.ai",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: https:",
@@ -89,6 +117,10 @@ fs.writeFileSync(path.join(OUT, '_headers'), `/*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+/cels/*
+  Cache-Control: public, max-age=3600, must-revalidate
+/rabbit/*
+  Cache-Control: public, max-age=3600, must-revalidate
 /install.sh
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=300

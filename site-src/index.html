@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DeepSwarm — Plan high. Execute cheap.</title>
-<meta name="description" content="Go + Bloodlang orchestrator for parallel DeepSeek V4.1 Flash swarms over OpenRouter. One planner, 4 to 64 workers, zero-token local gates, works in Claude Code, Codex, and Antigravity.">
+<meta name="description" content="Plan once with your best model, then build every file in parallel on cheap DeepSeek Flash workers. Free, open source, and works in Claude Code, Codex and Antigravity.">
 <link rel="canonical" href="https://deepswarm.wynter.ai/">
 <meta name="theme-color" content="#0c0d0f">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="DeepSwarm">
 <meta property="og:title" content="DeepSwarm — Plan high. Execute cheap.">
-<meta property="og:description" content="One planner designs disjoint vertical slices. 4 to 64 DeepSeek Flash workers build in parallel. Bloodlang checks every lane before a penny leaves your balance.">
+<meta property="og:description" content="Your best model writes the plan once. 4 to 64 DeepSeek Flash workers build every file in parallel. Overlapping work gets blocked before you spend a cent.">
 <meta property="og:url" content="https://deepswarm.wynter.ai/">
 <meta property="og:image" content="https://deepswarm.wynter.ai/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -26,14 +26,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/rabbit/popups.css">
 <link rel="stylesheet" href="__CSS__">
 <script defer data-domain="deepswarm.wynter.ai,all.wynter.ai" src="https://stats.wynter.ai/js/script.outbound-links.tagged-events.js"></script>
 <script defer src="__JS__"></script>
+<script type="module" src="/cels/cels-player.js"></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"DeepSwarm","url":"https://deepswarm.wynter.ai/","downloadUrl":"https://github.com/WynterJones/deepswarm/releases/latest","codeRepository":"https://github.com/WynterJones/deepswarm","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux, Windows","softwareVersion":"0.2.0","license":"https://opensource.org/licenses/MIT","description":"Open-source Go and Bloodlang orchestrator for Plan High, Execute Cheap AI worker swarms on DeepSeek V4.1 Flash via OpenRouter.","author":{"@type":"Person","name":"Wynter Jones","url":"https://wynter.ai"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
 </script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Which AI CLIs does DeepSwarm work with?","acceptedAnswer":{"@type":"Answer","text":"DeepSwarm runs identically from Antigravity (agy), Claude Code (claude), and Codex (codex) using the single deepswarm binary and shared skill."}},{"@type":"Question","name":"Why combine Go with Bloodlang?","acceptedAnswer":{"@type":"Answer","text":"Go owns HTTPS calls to OpenRouter, sticky cache affinity, pre-call USD budget reservations, and process-group gates. Bloodlang compiles to a native local preflight binary that checks path traversal, directory overlaps, and army-mode gates offline in under a millisecond."}},{"@type":"Question","name":"How much does a DeepSeek Flash swarm cost?","acceptedAnswer":{"@type":"Answer","text":"Measured live runs on deepseek/deepseek-v4.1-flash-1214 generated 221 DESIGN.md style specifications with 388 Chrome renders for $0.50, and 96 strict-typed React UI blocks with zero TypeScript errors for $0.07."}},{"@type":"Question","name":"How does DeepSwarm stop runaway API spend?","acceptedAnswer":{"@type":"Answer","text":"DeepSwarm reserves worst-case prompt and completion tokens atomically before every HTTP call, settles real billed usage even on truncated responses, polls live OpenRouter key spend every 20 calls, and lets already-paid drafts finish their local gate before halting admission."}}]}
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why pair Go with Bloodlang?","acceptedAnswer":{"@type":"Answer","text":"Go makes the OpenRouter calls, holds the budget and runs your tests, using only its standard library. Bloodlang compiles to a small native checker that reads the plan offline and catches overlapping files, unsafe paths and missing Army gates before anything is sent. Where that checker isn't bundled, Go applies the same rules."}},{"@type":"Question","name":"How real are the $0.07 and $0.50 runs?","acceptedAnswer":{"@type":"Answer","text":"Both were billed live on deepseek/deepseek-v4.1-flash-1214 through OpenRouter, using a key with a $2 hard cap. 96 typed React components (41,000 lines, zero TypeScript or lint errors) cost $0.07. 221 DESIGN.md specs with 388 Chrome preview renders cost $0.50."}},{"@type":"Question","name":"Should I pay a frontier model to rewrite weak drafts?","acceptedAnswer":{"@type":"Answer","text":"No. It costs nearly the same as writing the file from scratch. Let your compiler and tests filter first, let DeepSwarm retry with the exact error, drop what still fails, and save your best model for architecture and the final read."}},{"@type":"Question","name":"What happens if a run hits my budget cap?","acceptedAnswer":{"@type":"Answer","text":"New tasks stop right away. Responses you've already paid for still finish their local tests, so that work isn't wasted. Run it again with --resume and finished tasks are skipped for free."}}]}
 </script>
 </head>
 <body>
@@ -45,153 +47,193 @@
     <a class="brand-logo" href="#top" aria-label="DeepSwarm home">
       <img src="/assets/deepswarm-logo-transparent.webp" width="880" height="304" alt="DeepSwarm">
     </a>
-    <nav class="nav" aria-label="Main">
+    <nav class="nav" aria-label="Main" data-rabbit-surface>
       <a class="hide-sm" href="#story">How it works</a>
-      <a class="hide-sm" href="#modes">Modes</a>
+      <a class="hide-sm" href="#modes">Speeds</a>
       <a class="hide-sm" href="#install">Install</a>
       <a class="hide-sm" href="https://github.com/WynterJones/deepswarm" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <a class="btn-seal" href="#install">Get DeepSwarm</a>
+      <a class="btn-seal" href="#install" data-rabbit-group="button" data-rabbit-accent="1">Get DeepSwarm</a>
     </nav>
   </div>
 </header>
 
 <main id="main">
-  <!-- HERO -->
+  <!-- HERO: copy + live Cels simulator -->
   <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-art" aria-hidden="true">
-      <img src="/assets/hero-art.webp" width="1400" height="788" alt="" fetchpriority="high">
-      <div class="hero-veil"></div>
-      <div class="shoji-grid"></div>
-    </div>
+    <div class="shoji-grid" aria-hidden="true"></div>
+    <div class="hero-in">
+      <div class="hero-copy" data-rabbit-surface>
+        <h1 id="hero-title" class="hero-display">
+          <span class="ink-mask"><span class="ink-word">Plan high.</span></span>
+          <span class="ink-mask"><span class="ink-word">Execute <em class="serif-accent">cheap.</em></span></span>
+        </h1>
+        <p class="lead">Your best model writes the plan once. Then 4 to 64 cheap Flash workers build every file at the same time, each in its own lane.</p>
 
-    <div class="wrap hero-in">
-      <h1 id="hero-title" class="hero-display">
-        <span class="ink-mask"><span class="ink-word">Plan high.</span></span>
-        <span class="ink-mask"><span class="ink-word">Execute <em class="serif-accent">cheap.</em></span></span>
-      </h1>
-      <p class="lead">One frontier mind architects disjoint slices. Up to 64 DeepSeek Flash workers build in parallel, gated locally by Go and&nbsp;Bloodlang.</p>
-
-      <div class="cmd hero-cmd" aria-label="One-line install command">
-        <span class="cmd-prompt mono" aria-hidden="true">$</span>
-        <code>npm install -g deepswarm &amp;&amp; deepswarm skill --install</code>
-        <button type="button" class="copy-btn" data-copy="npm install -g deepswarm && deepswarm skill --install" aria-label="Copy install command">Copy</button>
-      </div>
-
-      <div class="hero-actions">
-        <a class="btn-seal" href="#install">Download &amp; Install</a>
-        <a class="btn-ghost" href="https://github.com/WynterJones/deepswarm" target="_blank" rel="noopener noreferrer">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.04c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>
-          <span>View on GitHub</span>
-        </a>
-        <span class="mono hero-meta">v0.2.0 · MIT · macOS, Linux &amp; Windows</span>
-      </div>
-    </div>
-
-    <div class="scroll-line" aria-hidden="true"><span></span></div>
-  </section>
-
-  <!-- STICKY SCROLL NARRATIVE -->
-  <section class="narrative" id="story" aria-label="How DeepSwarm works">
-    <div class="narrative-track">
-      <div class="stage-pin">
-        <div class="stage-frame lacquer-card">
-          <div class="stage-hud">
-            <span class="mono" id="hud-act">01 / 05</span>
-            <span class="mono hud-title" id="hud-label">THE BOTTLENECK</span>
-            <span class="mono hud-cost" id="hud-cost">$$$</span>
-          </div>
-          <canvas id="zen-canvas" width="960" height="600" aria-hidden="true"></canvas>
-          <noscript><img src="/assets/hero-art.webp" width="1400" height="788" alt="Enso circle splitting into parallel ink streams passing through a vermilion torii gate"></noscript>
-          <div class="stage-foot mono">
-            <span id="hud-workers">1 frontier agent</span>
-            <span class="stage-bar"><i id="hud-progress"></i></span>
-            <span id="hud-gate">Serial loop</span>
-          </div>
+        <div class="cmd hero-cmd" role="group" aria-label="One-line install command">
+          <span class="cmd-prompt mono" aria-hidden="true">$</span>
+          <code tabindex="0">npm install -g deepswarm &amp;&amp; deepswarm skill --install</code>
+          <button type="button" class="copy-btn" data-copy="npm install -g deepswarm &amp;&amp; deepswarm skill --install" aria-label="Copy install command">Copy</button>
         </div>
+
+        <div class="hero-actions">
+          <a class="btn-seal" href="#install" data-rabbit-group="button" data-rabbit-accent="1">Install DeepSwarm</a>
+          <a class="btn-ghost" href="https://github.com/WynterJones/deepswarm" target="_blank" rel="noopener noreferrer" data-rabbit-group="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.04c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.85 1.24 1.85 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>
+            <span>View on GitHub</span>
+          </a>
+        </div>
+        <p class="hero-meta">Free and MIT licensed for macOS, Linux and Windows.</p>
       </div>
 
-      <div class="beats">
-        <article class="beat is-active" data-beat="0">
-          <span class="beat-watermark" aria-hidden="true">01</span>
-          <h2>One big mind <em class="serif-accent">burns slow.</em></h2>
-          <p>Frontier models shine at taste and architecture. Grinding one sequentially across 80 independent files drains your clock and your token&nbsp;budget.</p>
-        </article>
+      <figure class="hero-stage">
+        <div class="stage-frame">
+          <cels-player id="hero-player" src="/cels/deepswarm-hero.cels.json" wasm="/cels/cels-runtime.wasm" poster="/assets/deepswarm-hero-poster.webp" label="DeepSwarm simulator: a planner, a plan check, parallel Flash workers, and a verify and merge gate">
+            <picture>
+              <source media="(max-width: 640px)" srcset="/assets/deepswarm-hero-poster-portrait.webp" width="800" height="1264">
+              <img fetchpriority="high" src="/assets/deepswarm-hero-poster.webp" width="1280" height="800" alt="A planner hands its plan to a plan check, which fans 12 files out to parallel Flash workers and through a verify and merge gate">
+            </picture>
+          </cels-player>
+        </div>
+        <figcaption>Simulated wave of same-size files. Cost uses $0.0023 a file, the average from our 221-file run.</figcaption>
+      </figure>
+    </div>
+  </section>
 
-        <article class="beat" data-beat="1">
-          <span class="beat-watermark" aria-hidden="true">02</span>
-          <h2>Architect once. <em class="serif-accent">Slice cleanly.</em></h2>
-          <p>Lock the contract first. Cut disjoint vertical lanes, inject read-only <code>inputs</code>, and warm the prompt cache on Task&nbsp;0 before releasing the full&nbsp;wave.</p>
-          <div class="beat-chips mono">
-            <span>Vertical slices</span><span>Sticky cache</span><span>Canary preflight</span><span>Farmwork</span>
-          </div>
-        </article>
+  <!-- THE ARGUMENT -->
+  <section class="why" id="why" aria-labelledby="why-title">
+    <div class="wrap why-in">
+      <div class="why-copy">
+        <h2 id="why-title">Why pay frontier prices <em class="serif-accent">40&nbsp;times?</em></h2>
+        <p class="sec-sub">A typical feature is one hard decision and 40 repetitive files. Only the decision needs your best model.</p>
+        <dl class="receipts">
+          <div><dt>96 typed React components</dt><dd class="mono">$0.07</dd></div>
+          <div><dt>221 design specs, 388 previews</dt><dd class="mono">$0.50</dd></div>
+        </dl>
+        <p class="receipts-note">Total OpenRouter bill for each real run.</p>
+      </div>
+      <div class="versus lacquer-card">
+        <table role="table" aria-label="Building 40 files with one frontier agent compared with DeepSwarm">
+          <thead role="rowgroup"><tr role="row"><td role="cell"></td><th scope="col" role="columnheader">One frontier agent</th><th scope="col" role="columnheader">DeepSwarm</th></tr></thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" role="rowheader">Your best model writes</th><td role="cell">The plan and all 40 files</td><td role="cell">The plan</td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Files in progress</th><td role="cell">One at a time</td><td role="cell">4 to 64 at once</td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Two tasks, same file</th><td role="cell">You find out in review</td><td role="cell">Blocked before the first call</td></tr>
+            <tr role="row"><th scope="row" role="rowheader">Spending</th><td role="cell">You watch the meter</td><td role="cell">Capped before every call</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
-        <article class="beat" data-beat="2">
-          <span class="beat-watermark" aria-hidden="true">03</span>
-          <h2>Open the <em class="serif-accent">ink streams.</em></h2>
-          <p>Go dispatches 4 to 64 DeepSeek V4.1 Flash workers on OpenRouter, reserving worst-case spend atomically before every HTTP&nbsp;call.</p>
-          <div class="beat-stat mono"><b>4 → 64</b> parallel lanes · pre-call USD lock</div>
+  <!-- ARCHITECTURE -->
+  <section class="arch" id="story" aria-labelledby="arch-title">
+    <div class="wrap" data-rabbit-surface>
+      <div class="sec-head">
+        <h2 id="arch-title">One plan. <em class="serif-accent">Every lane at once.</em></h2>
+        <p class="sec-sub">Workers never talk to each other. Your planner reads back one short summary.</p>
+      </div>
+      <div class="arch-grid">
+        <article class="arch-card lacquer-card" data-rabbit-group="card" data-rabbit-z="6">
+          <svg class="arch-glyph" viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M31 11.5A14 14 0 1 0 34 20"/><circle cx="20" cy="20" r="3" fill="currentColor" stroke="none"/></svg>
+          <h3>Plan once</h3>
+          <p>Claude, Codex or Antigravity splits the work into tasks. Each task names the files it owns.</p>
         </article>
-
-        <article class="beat" data-beat="3">
-          <span class="beat-watermark" aria-hidden="true">04</span>
-          <h2>Zero-token <em class="serif-accent">torii gate.</em></h2>
-          <p>Bloodlang blocks directory overlaps offline. Candidate drafts stage to temp files and promote only when real compilers and tests pass cleanly.</p>
+        <article class="arch-card lacquer-card" data-rabbit-group="card" data-rabbit-z="6">
+          <svg class="arch-glyph" viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h17M6 20h13M6 29h17"/><path d="m28 11 2.5 2.5L35 8.5M28 20l2.5 2.5L35 17.5M28 29l2.5 2.5L35 26.5"/></svg>
+          <h3>Check the lanes</h3>
+          <p>Bloodlang reads the plan offline and blocks any two tasks that touch the same path. A 64-task plan takes about 7&nbsp;ms.</p>
         </article>
-
-        <article class="beat" data-beat="4">
-          <span class="beat-watermark" aria-hidden="true">05</span>
-          <h2>Keep winners. <em class="serif-accent">Drop noise.</em></h2>
-          <p>Your planner reads a 200-token <code>summary.json</code> and crisp <code>digest.md</code> instead of burning frontier tokens rewriting weak drafts.</p>
-          <div class="receipts">
-            <div><strong class="mono">221</strong><span>design specs + 388&nbsp;renders&nbsp;·&nbsp;$0.50</span></div>
-            <div><strong class="mono">96</strong><span>typed React UI&nbsp;blocks&nbsp;·&nbsp;$0.07</span></div>
-            <div><strong class="mono">&lt;1 ms</strong><span>Bloodlang offline plan&nbsp;check</span></div>
-          </div>
+        <article class="arch-card lacquer-card" data-rabbit-group="card" data-rabbit-z="6">
+          <svg class="arch-glyph" viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20h5c5 0 4-11 9-11h16M10 20h25M10 20c5 0 4 11 9 11h16"/></svg>
+          <h3>Build them together</h3>
+          <p>Every lane runs at once on DeepSeek V4.1 Flash. The worst-case cost is reserved before each call, so your cap holds.</p>
+        </article>
+        <article class="arch-card lacquer-card" data-rabbit-group="card" data-rabbit-z="6">
+          <svg class="arch-glyph" viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5c10 3 22 3 32 0M8 15.5h24M11.5 11v23M28.5 11v23"/></svg>
+          <h3>Merge what passes</h3>
+          <p>Drafts wait in a temp file until your compiler or tests pass. A failed draft gets the exact error and another try.</p>
         </article>
       </div>
     </div>
   </section>
 
-  <!-- INTERACTIVE MODE CONSOLE -->
+  <!-- SPEEDS -->
   <section class="modes" id="modes" aria-labelledby="modes-title">
-    <div class="wrap">
-      <div class="sec-head kinetic-head">
-        <span class="hanko-stamp" aria-hidden="true">式</span>
-        <div>
-          <h2 id="modes-title">Four speeds. <em class="serif-accent">One contract.</em></h2>
-          <p class="sec-sub">Start calm on Normal or fan out to 64 gated lanes when every slice owns disjoint&nbsp;files.</p>
-        </div>
+    <div class="wrap" data-rabbit-surface>
+      <div class="sec-head">
+        <h2 id="modes-title">Four speeds. <em class="serif-accent">One plan file.</em></h2>
+        <p class="sec-sub">Start on Normal. Move up when every task owns its own files.</p>
       </div>
-
-      <div class="mode-tabs" role="tablist" aria-label="Swarm modes">
-        <button type="button" class="mode-tab is-active" role="tab" aria-selected="true" data-mode="normal">Normal</button>
-        <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="turbo">Turbo</button>
-        <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="insane">Insane</button>
-        <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="army">Army</button>
+      <div class="tier-grid" role="tablist" aria-label="Swarm speeds">
+        <button type="button" class="mode-tab tier is-active" role="tab" id="tab-normal" aria-controls="mode-panel" aria-selected="true" data-mode="normal" data-rabbit-group="card" data-rabbit-z="6">
+          <span class="tier-name">Normal</span>
+          <span class="tier-count"><b class="mono">4</b> workers</span>
+          <span class="pips pips-normal" aria-hidden="true"></span>
+          <span class="tier-use">Focused tasks, audits and refactors.</span>
+          <span class="tier-facts"><span><b class="mono">$0.25</b> cap</span><span><b class="mono">2</b> retries</span></span>
+        </button>
+        <button type="button" class="mode-tab tier" role="tab" id="tab-turbo" aria-controls="mode-panel" aria-selected="false" tabindex="-1" data-mode="turbo" data-rabbit-group="card" data-rabbit-z="6">
+          <span class="tier-name">Turbo</span>
+          <span class="tier-count"><b class="mono">12</b> workers</span>
+          <span class="pips pips-turbo" aria-hidden="true"></span>
+          <span class="tier-use">Drafts, docs and multi-angle reviews.</span>
+          <span class="tier-facts"><span><b class="mono">$0.75</b> cap</span><span><b class="mono">2</b> retries</span></span>
+        </button>
+        <button type="button" class="mode-tab tier" role="tab" id="tab-insane" aria-controls="mode-panel" aria-selected="false" tabindex="-1" data-mode="insane" data-rabbit-group="card" data-rabbit-z="6">
+          <span class="tier-name">Insane</span>
+          <span class="tier-count"><b class="mono">32</b> workers</span>
+          <span class="pips pips-insane" aria-hidden="true"></span>
+          <span class="tier-use">Big batches of specs and tests.</span>
+          <span class="tier-facts"><span><b class="mono">$1.50</b> cap</span><span><b class="mono">2</b> retries</span></span>
+        </button>
+        <button type="button" class="mode-tab tier" role="tab" id="tab-army" aria-controls="mode-panel" aria-selected="false" tabindex="-1" data-mode="army" data-rabbit-group="card" data-rabbit-z="6">
+          <span class="tier-name">Army</span>
+          <span class="tier-count"><b class="mono">64</b> workers</span>
+          <span class="pips pips-army" aria-hidden="true"></span>
+          <span class="tier-use">The full wave. Every task must own its files and pass a test.</span>
+          <span class="tier-facts"><span><b class="mono">$3.00</b> cap</span><span><b class="mono">3</b> retries</span></span>
+        </button>
       </div>
-
-      <div class="mode-panel lacquer-card" id="mode-panel" role="tabpanel">
-        <div class="mode-stats">
-          <div><span class="label">Parallel Workers</span><b class="mono" id="m-workers">4</b></div>
-          <div><span class="label">Default Cap</span><b class="mono" id="m-budget">$0.25</b></div>
-          <div><span class="label">Repair Turns</span><b class="mono" id="m-retries">2</b></div>
-          <div><span class="label">Reasoning</span><b class="mono" id="m-reason">low</b></div>
-        </div>
-        <p class="mode-desc" id="m-desc">Supervisor default: 4 focused workers with reasoning low and a tight spend cap.</p>
-        <div class="mode-dots" id="m-dots" aria-hidden="true"></div>
+      <div class="mode-panel" id="mode-panel" role="tabpanel" aria-labelledby="tab-normal">
         <div class="cmd">
           <span class="cmd-prompt mono" aria-hidden="true">$</span>
-          <code id="m-cmd">deepswarm plan --mode normal --out job.json &amp;&amp; deepswarm run --spec job.json</code>
-          <button type="button" class="copy-btn" id="m-copy" data-copy="deepswarm plan --mode normal --out job.json && deepswarm run --spec job.json" aria-label="Copy mode command">Copy</button>
+          <code id="m-cmd" tabindex="0">deepswarm plan --mode normal --out job.json &amp;&amp; deepswarm run --spec job.json</code>
+          <button type="button" class="copy-btn" id="m-copy" data-copy="deepswarm plan --mode normal --out job.json &amp;&amp; deepswarm run --spec job.json" aria-label="Copy the command for this speed">Copy</button>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CROSS-CLI -->
+  <section class="clis" id="clis" aria-labelledby="clis-title">
+    <div class="wrap" data-rabbit-surface>
+      <div class="sec-head">
+        <h2 id="clis-title">One binary. <em class="serif-accent">Every CLI.</em></h2>
+        <p class="sec-sub">Install the skill once, then say &ldquo;use deepswarm&rdquo; in any of them.</p>
+      </div>
+      <div class="cli-grid">
+        <article class="cli-card lacquer-card" data-rabbit-group="card" data-rabbit-z="6">
+          <h3>Antigravity <span class="mono">agy</span></h3>
+          <p>Cut the plan, run the wave and read back one short digest.</p>
+          <div class="cmd compact"><code class="mono" tabindex="0">deepswarm run --spec job.json</code><button type="button" class="copy-btn" data-copy="deepswarm run --spec job.json" aria-label="Copy the Antigravity command">Copy</button></div>
+        </article>
+        <article class="cli-card lacquer-card" data-rabbit-group="card" data-rabbit-z="6">
+          <h3>Claude Code <span class="mono">claude</span></h3>
+          <p>Keep Opus on architecture and taste. Score a small run before you scale it.</p>
+          <div class="cmd compact"><code class="mono" tabindex="0">deepswarm eval --spec job.json</code><button type="button" class="copy-btn" data-copy="deepswarm eval --spec job.json" aria-label="Copy the Claude Code command">Copy</button></div>
+        </article>
+        <article class="cli-card lacquer-card" data-rabbit-group="card" data-rabbit-z="6">
+          <h3>Codex <span class="mono">codex</span></h3>
+          <p>Same binary, same plan check, same resume state.</p>
+          <div class="cmd compact"><code class="mono" tabindex="0">deepswarm-plan-check job.json</code><button type="button" class="copy-btn" data-copy="deepswarm-plan-check job.json" aria-label="Copy the Codex command">Copy</button></div>
+        </article>
       </div>
     </div>
   </section>
 
   <!-- DOWNLOAD & INSTALL -->
   <section class="install" id="install" aria-labelledby="install-title">
-    <div class="wrap">
+    <div class="wrap" data-rabbit-surface>
       <div class="install-card lacquer-card">
         <div class="install-top">
           <div class="install-brand">
@@ -201,17 +243,17 @@
                 <h2 id="install-title">Install DeepSwarm</h2>
                 <span class="ver-pill mono">v0.2.0</span>
               </div>
-              <p class="sec-sub">Zero external Go dependencies. Checksum-verified tarballs for macOS and Linux, plus the optional Bloodlang validator on Apple&nbsp;Silicon.</p>
+              <p class="sec-sub">Free and open source. Bring your own OpenRouter key.</p>
             </div>
           </div>
-          <a class="btn-ghost" href="https://github.com/WynterJones/deepswarm/releases/latest" target="_blank" rel="noopener noreferrer">All GitHub Releases</a>
+          <a class="btn-ghost" data-rabbit-group="button" href="https://github.com/WynterJones/deepswarm/releases/latest" target="_blank" rel="noopener noreferrer">All GitHub Releases</a>
         </div>
 
         <div class="install-tabs" role="tablist" aria-label="Installation method">
-          <button type="button" class="install-tab is-active" role="tab" aria-selected="true" data-install="npm">npm</button>
-          <button type="button" class="install-tab" role="tab" aria-selected="false" data-install="shell">Shell Script</button>
-          <button type="button" class="install-tab" role="tab" aria-selected="false" data-install="go">Go Install</button>
-          <button type="button" class="install-tab" role="tab" aria-selected="false" data-install="source">From Source</button>
+          <button type="button" class="install-tab is-active" role="tab" aria-selected="true" data-rabbit-group="tab" data-install="npm">npm</button>
+          <button type="button" class="install-tab" role="tab" aria-selected="false" tabindex="-1" data-rabbit-group="tab" data-install="shell">Shell Script</button>
+          <button type="button" class="install-tab" role="tab" aria-selected="false" tabindex="-1" data-rabbit-group="tab" data-install="go">Go Install</button>
+          <button type="button" class="install-tab" role="tab" aria-selected="false" tabindex="-1" data-rabbit-group="tab" data-install="source">From Source</button>
         </div>
 
         <div class="cmd install-cmd-box">
@@ -219,22 +261,22 @@
           <code id="i-cmd">npm install -g deepswarm &amp;&amp; deepswarm skill --install</code>
           <button type="button" class="copy-btn" id="i-copy" data-copy="npm install -g deepswarm && deepswarm skill --install" aria-label="Copy selected install command">Copy</button>
         </div>
-        <p class="install-note" id="i-note">Installs the native Go + Bloodlang binary for your OS via npm and wires the skill into Claude Code, Codex, and&nbsp;Antigravity.</p>
+        <p class="install-note" id="i-note">Installs the native binary for your OS and adds the skill to Claude Code, Codex and Antigravity.</p>
 
-        <div class="dl-grid" aria-label="Direct platform binary archives">
-          <a class="dl-chip" href="https://github.com/WynterJones/deepswarm/releases/download/v0.2.0/deepswarm_0.2.0_darwin_arm64.tar.gz">
+        <div class="dl-grid" role="group" aria-label="Direct downloads">
+          <a class="dl-chip" data-rabbit-group="card" data-rabbit-z="6" href="https://github.com/WynterJones/deepswarm/releases/download/v0.2.0/deepswarm_0.2.0_darwin_arm64.tar.gz">
             <strong>macOS · Apple Silicon</strong>
-            <span class="mono">darwin_arm64.tar.gz · +Blood</span>
+            <span class="mono">darwin_arm64.tar.gz</span>
           </a>
-          <a class="dl-chip" href="https://github.com/WynterJones/deepswarm/releases/download/v0.2.0/deepswarm_0.2.0_darwin_amd64.tar.gz">
+          <a class="dl-chip" data-rabbit-group="card" data-rabbit-z="6" href="https://github.com/WynterJones/deepswarm/releases/download/v0.2.0/deepswarm_0.2.0_darwin_amd64.tar.gz">
             <strong>macOS · Intel</strong>
             <span class="mono">darwin_amd64.tar.gz</span>
           </a>
-          <a class="dl-chip" href="https://github.com/WynterJones/deepswarm/releases/download/v0.2.0/deepswarm_0.2.0_linux_amd64.tar.gz">
+          <a class="dl-chip" data-rabbit-group="card" data-rabbit-z="6" href="https://github.com/WynterJones/deepswarm/releases/download/v0.2.0/deepswarm_0.2.0_linux_amd64.tar.gz">
             <strong>Linux · x86_64</strong>
             <span class="mono">linux_amd64.tar.gz</span>
           </a>
-          <a class="dl-chip" href="https://github.com/WynterJones/deepswarm/releases/download/v0.2.0/deepswarm_0.2.0_linux_arm64.tar.gz">
+          <a class="dl-chip" data-rabbit-group="card" data-rabbit-z="6" href="https://github.com/WynterJones/deepswarm/releases/download/v0.2.0/deepswarm_0.2.0_linux_arm64.tar.gz">
             <strong>Linux · ARM64</strong>
             <span class="mono">linux_arm64.tar.gz</span>
           </a>
@@ -243,59 +285,27 @@
     </div>
   </section>
 
-  <!-- CROSS-CLI STRIP -->
-  <section class="clis" id="clis" aria-labelledby="clis-title">
-    <div class="wrap">
-      <div class="sec-head kinetic-head">
-        <span class="hanko-stamp" aria-hidden="true">道</span>
-        <div>
-          <h2 id="clis-title">One binary. <em class="serif-accent">Every CLI.</em></h2>
-          <p class="sec-sub">Drop the skill in <code>~/.agents/skills/deepswarm</code> once and drive identical worker waves from any coding&nbsp;harness.</p>
-        </div>
-      </div>
-
-      <div class="cli-grid">
-        <article class="cli-card lacquer-card">
-          <h3>Antigravity <span class="mono">agy</span></h3>
-          <p>Plans vertical slices, injects read-only <code>inputs</code>, runs Blood preflight, and reads&nbsp;back&nbsp;<code>digest.md</code>.</p>
-          <div class="cmd compact"><code class="mono">deepswarm run --spec job.json --mode turbo</code><button type="button" class="copy-btn" data-copy="deepswarm run --spec job.json --mode turbo">Copy</button></div>
-        </article>
-        <article class="cli-card lacquer-card">
-          <h3>Claude Code <span class="mono">claude</span></h3>
-          <p>Keeps Opus focused on architecture and taste while Flash workers grind parallel drafts and&nbsp;A/B&nbsp;evals.</p>
-          <div class="cmd compact"><code class="mono">deepswarm eval --spec job.json --modes normal,turbo</code><button type="button" class="copy-btn" data-copy="deepswarm eval --spec job.json --modes normal,turbo">Copy</button></div>
-        </article>
-        <article class="cli-card lacquer-card">
-          <h3>Codex <span class="mono">codex</span></h3>
-          <p>Shares the exact same Go runner, Bloodlang plan validator, and <code>--resume</code> state with&nbsp;zero&nbsp;drift.</p>
-          <div class="cmd compact"><code class="mono">deepswarm doctor &amp;&amp; deepswarm-plan-check job.json</code><button type="button" class="copy-btn" data-copy="deepswarm doctor && deepswarm-plan-check job.json">Copy</button></div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- COMPACT FAQ -->
+  <!-- FAQ -->
   <section class="faq" id="faq" aria-labelledby="faq-title">
     <div class="wrap faq-in">
-      <div class="sec-head kinetic-head">
-        <span class="hanko-stamp" aria-hidden="true">印</span>
+      <div class="sec-head">
         <h2 id="faq-title">Common <em class="serif-accent">questions.</em></h2>
       </div>
       <details>
         <summary>Why pair Go with Bloodlang?</summary>
-        <p>Go owns HTTPS calls to OpenRouter, sticky session cache affinity, pre-call USD reservations, and process-group gates in pure stdlib. Bloodlang compiles to a sub-300 KB native local binary that checks path traversal, directory-prefix overlaps, and required Army gates offline before spending a cent.</p>
+        <p>Go makes the OpenRouter calls, holds the budget and runs your tests, using only its standard library. Bloodlang compiles to a small native checker that reads the plan offline and catches overlapping files, unsafe paths and missing Army gates before anything is sent. Where that checker isn't bundled, Go applies the same rules.</p>
       </details>
       <details>
-        <summary>How real are the $0.50 and $0.07 benchmarks?</summary>
-        <p>Both were billed live against a $2 hard-capped OpenRouter key running <code>deepseek/deepseek-v4.1-flash-1214</code>. 221 complete <code>DESIGN.md</code> style specs with 388 Chrome preview renders cost $0.50. 96 strict-typed React UI components (41,000 lines, zero TypeScript or lint errors) cost $0.07.</p>
+        <summary>How real are the $0.07 and $0.50 runs?</summary>
+        <p>Both were billed live on <code>deepseek/deepseek-v4.1-flash-1214</code> through OpenRouter, using a key with a $2 hard cap. 96 typed React components (41,000 lines, zero TypeScript or lint errors) cost $0.07. 221 <code>DESIGN.md</code> specs with 388 Chrome preview renders cost $0.50.</p>
       </details>
       <details>
-        <summary>Should I pay Claude to rewrite DeepSeek outputs?</summary>
-        <p>No. Paying a frontier model to rewrite a weak draft costs nearly the same as writing from scratch. Filter with zero-token compiler and schema gates first, let DeepSwarm repair exact stderr once or twice, drop losers, and save your frontier model for architecture and final taste.</p>
+        <summary>Should I pay a frontier model to rewrite weak drafts?</summary>
+        <p>No. It costs nearly the same as writing the file from scratch. Let your compiler and tests filter first, let DeepSwarm retry with the exact error, drop what still fails, and save your best model for architecture and the final read.</p>
       </details>
       <details>
-        <summary>What happens if a run hits my USD budget cap mid-wave?</summary>
-        <p>DeepSwarm reserves worst-case prompt and completion spend before every request. When your cap is reached, new tasks stop immediately while already-paid responses finish their local gate so zero paid work is wasted. Re-run later with <code>--resume</code> to skip completed slices for free.</p>
+        <summary>What happens if a run hits my budget cap?</summary>
+        <p>New tasks stop right away. Responses you've already paid for still finish their local tests, so that work isn't wasted. Run it again with <code>--resume</code> and finished tasks are skipped for free.</p>
       </details>
     </div>
   </section>
@@ -308,7 +318,7 @@
 
 <script defer src="https://wynter.ai/widgets/ecosystem.js"></script>
 <section class="eco" aria-label="Wynter.ai Apps and MCP">
-  <div class="wrap"><wynter-ecosystem theme="dark" max-width="1120px" accent="#c93b2b"></wynter-ecosystem></div>
+  <div class="wrap"><wynter-ecosystem theme="dark" max-width="1240px" accent="#c93b2b"></wynter-ecosystem></div>
 </section>
 
 <footer class="foot">
@@ -320,8 +330,6 @@
     <nav class="foot-links" aria-label="Footer">
       <a href="https://www.npmjs.com/package/deepswarm" target="_blank" rel="noopener noreferrer">npm</a>
       <a href="https://github.com/WynterJones/deepswarm" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <a href="#install">Install</a>
-      <a href="/llms.txt">llms.txt</a>
       <a href="https://wynter.ai/terms">Terms</a>
       <a href="https://wynter.ai/privacy">Privacy</a>
       <a href="mailto:wynter@monetizedesign.com">Contact</a>

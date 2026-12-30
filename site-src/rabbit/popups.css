@@ -1,0 +1,18 @@
+/* RabbitUI · MIT. Individual transforms leave the host's matrix3d intact. */
+@keyframes rabbit-pop {
+  from { translate: 0 var(--rabbit-pop-y, 3px); scale: var(--rabbit-pop-scale, .97); }
+  to { translate: 0 0; scale: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(dialog[open], [popover]:popover-open):not([data-motion="off"]) {
+    animation: rabbit-pop 120ms cubic-bezier(.2, .9, .25, 1);
+  }
+  :where([popover]:popover-open):not([data-motion="off"]) {
+    animation-duration: 100ms;
+  }
+  :where(dialog[open], [popover]:popover-open)[data-quick] {
+    --rabbit-pop-y: 1px;
+    --rabbit-pop-scale: .985;
+    animation-duration: 85ms;
+  }
+}
