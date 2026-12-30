@@ -99,11 +99,11 @@ fs.writeFileSync(path.join(OUT, 'llms.txt'), `# DeepSwarm (deepswarm.wynter.ai)
 
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval' https://stats.wynter.ai https://wynter.ai https://static.cloudflareinsights.com",
+  "script-src 'self' 'wasm-unsafe-eval' https://stats.wynter.ai https://wynter.ai https://patterns.wynter.ai https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://wynter.ai",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: https:",
-  "connect-src 'self' https://stats.wynter.ai https://wynter.ai https://cloudflareinsights.com",
+  "connect-src 'self' https://stats.wynter.ai https://wynter.ai https://patterns.wynter.ai https://cloudflareinsights.com",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
