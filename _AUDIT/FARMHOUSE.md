@@ -15,11 +15,11 @@
 | Stack | `go` |
 | Test Files | 5 |
 | Checklist Standards | 100% (11/11) |
-| Big Plans | 0 / 0 done (granular tasks in Beads) |
+| Big Plans | 0 / 0 done (granular tasks in Bleeds) |
 | Plans | 0 / 0 complete |
 | Active Ideas | 0 (0 wilting) |
 | Composted Ideas | 0 |
-| Beads Issues | 0 ready · 0 open · 0 closed |
+| Bleeds Issues | 0 ready · 0 open · 0 closed |
 | Justfile | `justfile` (11 recipes) |
 | State & Hygiene Signals | Clean (14 source files — 0 oversized, 0 state-machine hotspots, 0 debug breakpoints) |
 | Context Hygiene | Clean (AGENTS.md 22L) |
